@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerPath</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5' },
+                        dark: { 900: '#09090b', 800: '#18181b', 700: '#27272a' },
+                        light: { bg: '#f8fafc', glass: '#ffffff' }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #e0e7ff, #f1f5f9 40%, #ffffff);
+            color: #0f172a;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .dark body {
+            background: radial-gradient(circle at top left, #1e1b4b, #09090b 40%, #000000);
+            color: #f8fafc;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark .glass {
+            background: rgba(24, 24, 27, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-glow { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .glass-glow:hover {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.4);
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .btn-premium {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-premium:hover {
+            box-shadow: 0 0 25px rgba(124, 58, 237, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-premium:active { transform: scale(0.95); }
+        
+        .interactive-btn { transition: transform 0.2s; }
+        .interactive-btn:active { transform: scale(0.95); }
+
+        .view-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .view-section.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.6); }
+
+        .task-checkbox:checked + div {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            border-color: transparent;
+        }
+        .task-checkbox:checked + div svg { stroke-dashoffset: 0; }
+        .check-svg {
+            stroke-dasharray: 24;
+            stroke-dashoffset: 24;
+            transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-500 selection:text-white flex flex-col items-center min-h-screen p-4 sm:p-8">
+
+    <nav class="fixed top-0 left-0 w-full p-6 z-50 flex justify-between items-center max-w-7xl mx-auto right-0 pointer-events-none">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center shadow-lg shadow-brand-500/30">
+                <i data-lucide="layers" class="text-white w-5 h-5"></i>
+            </div>
+            <span class="text-xl font-bold tracking-tight hidden sm:block dark:text-white text-gray-900">CareerPath</span>
+        </div>
+        <div class="flex items-center gap-4 pointer-events-auto">
+            <button onclick="toggleTheme()" class="w-10 h-10 rounded-full glass flex items-center justify-center hover:bg-gray-200 dark:hover:bg-dark-700 transition-colors">
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
+                <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-indigo-600"></i>
+            </button>
+            <div id="user-badge" class="hidden glass px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-brand-500/20 flex items-center justify-center">
+                    <i data-lucide="user" class="w-3 h-3 text-brand-600 dark:text-brand-400"></i>
+                </div>
+                <span id="display-name" class="dark:text-gray-200 text-gray-800"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Screen 1: Inspiration -->
+    <main id="view-hero" class="view-section active flex-col items-center justify-center text-center w-full flex-1 mt-16">
+        <div class="max-w-4xl w-full flex flex-col items-center">
+            <div class="glass p-8 sm:p-14 rounded-[2rem] w-full relative overflow-hidden">
+                <div class="absolute -top-32 -right-32 w-64 h-64 bg-brand-400 dark:bg-brand-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[80px] opacity-40"></div>
+                <div class="absolute -bottom-32 -left-32 w-64 h-64 bg-purple-400 dark:bg-purple-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[80px] opacity-40"></div>
+                
+                <i data-lucide="quote" class="w-10 h-10 text-brand-500/40 dark:text-brand-400/30 mx-auto mb-6"></i>
+                <h1 class="text-4xl sm:text-6xl md:text-7xl font-bold mb-8 leading-tight tracking-tight relative z-10">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-gray-600 to-gray-400 dark:from-gray-100 dark:to-gray-500 block mb-2">Destiny is not a matter of chance;</span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-purple-600 dark:from-brand-400 dark:to-purple-400">it is a matter of choice.</span>
+                </h1>
+                
+                <button onclick="navigate('view-name')" class="mt-8 btn-premium text-white font-semibold py-4 px-10 rounded-2xl flex items-center justify-center gap-3 text-lg mx-auto animate-pulse-slow interactive-btn">
+                    Start Journey <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Screen 2: Personalization -->
+    <main id="view-name" class="view-section flex-col items-center justify-center w-full flex-1 mt-16">
+        <div class="glass p-10 sm:p-16 rounded-[2rem] w-full max-w-2xl text-center relative overflow-hidden">
+            <h2 class="text-3xl sm:text-4xl font-semibold mb-10 tracking-tight dark:text-white text-gray-900">What should we call you?</h2>
+            <div class="relative max-w-md mx-auto">
+                <input type="text" id="user-name-input" placeholder="Your name..." class="w-full bg-gray-100 dark:bg-dark-900/50 border border-gray-300 dark:border-gray-700/50 rounded-2xl px-6 py-5 dark:text-white text-gray-900 placeholder-gray-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-center text-xl font-medium shadow-inner">
+                
+                <div class="flex items-center justify-center gap-2 mt-4 mb-6">
+                    <input type="checkbox" id="remember-me" class="w-4 h-4 accent-brand-500 cursor-pointer">
+                    <label for="remember-me" class="text-sm font-medium text-gray-600 dark:text-gray-400 cursor-pointer">Remember me securely</label>
+                </div>
+
+                <button onclick="saveName()" class="w-full btn-premium text-white font-medium py-4 px-8 rounded-2xl flex items-center justify-center gap-2 text-lg interactive-btn">
+                    Continue Journey <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Screen 3: Educational Context -->
+    <main id="view-grade" class="view-section flex-col items-center justify-center w-full flex-1 mt-16">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-5xl font-bold mb-4 tracking-tight dark:text-white text-gray-900">Your Academic Stage</h2>
+            <p class="text-gray-500 dark:text-gray-400 text-lg">Where are you currently in your journey?</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 w-full max-w-5xl" id="grade-grid"></div>
+    </main>
+
+    <!-- Screen 4: Career Inquiry -->
+    <main id="view-profession" class="view-section flex-col items-center justify-center w-full flex-1 mt-16">
+        <div class="glass p-10 sm:p-14 rounded-[2rem] w-full max-w-3xl text-center relative">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-600 dark:text-brand-300 text-sm font-medium mb-8" id="grade-context-badge">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i> <span id="grade-context-text">Context</span>
+            </div>
+            
+            <h2 class="text-3xl sm:text-5xl font-bold mb-10 tracking-tight dark:text-white text-gray-900">What do you want to become?</h2>
+            
+            <div class="max-w-lg mx-auto mb-12">
+                <input type="text" id="profession-input" placeholder="e.g. Software Engineer, Architect..." class="w-full bg-gray-100 dark:bg-dark-900/50 border border-gray-300 dark:border-gray-700/50 rounded-2xl px-6 py-5 dark:text-white text-gray-900 placeholder-gray-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-center text-xl shadow-inner mb-4">
+                <button onclick="saveProfession()" class="w-full btn-premium text-white font-medium py-4 px-8 rounded-2xl flex items-center justify-center gap-2 text-lg interactive-btn">
+                    Lock Destination <i data-lucide="lock" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="pt-10 border-t border-gray-200 dark:border-white/5">
+                <p class="text-gray-500 dark:text-gray-400 text-sm sm:text-base leading-relaxed mb-6 max-w-md mx-auto">
+                    Still searching for your true calling? Don't leave it to chance. Let’s explore your passions together.
+                </p>
+                <button onclick="navigate('view-quiz'); initQuiz();" class="glass-glow bg-white dark:bg-dark-800/80 border border-brand-300 dark:border-brand-500/30 hover:bg-gray-50 dark:hover:bg-brand-900/20 text-gray-800 dark:text-white py-3 px-8 rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-all interactive-btn shadow-lg">
+                    Deep Dive <i data-lucide="compass" class="w-5 h-5 text-brand-500 dark:text-brand-400"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Deep Dive Quiz -->
+    <main id="view-quiz" class="view-section flex-col items-center justify-center w-full flex-1 mt-16">
+        <div class="glass w-full max-w-4xl p-10 rounded-[2rem]">
+            <div class="mb-8 flex justify-between items-center text-sm font-medium text-gray-500 dark:text-gray-400">
+                <span id="quiz-progress">Q 1 / 15</span>
+                <div class="w-full max-w-xs h-2 bg-gray-200 dark:bg-dark-800 rounded-full overflow-hidden ml-4">
+                    <div id="quiz-bar" class="h-full bg-brand-500 w-0 transition-all duration-300"></div>
+                </div>
+            </div>
+            <h2 id="quiz-q" class="text-2xl sm:text-3xl font-semibold mb-8 leading-tight dark:text-white text-gray-900 min-h-[80px]">Question</h2>
+            <div id="quiz-opts" class="space-y-4"></div>
+        </div>
+    </main>
+
+    <!-- Quiz Result -->
+    <main id="view-quiz-result" class="view-section flex-col items-center justify-center w-full flex-1 mt-16">
+        <div class="glass p-10 sm:p-14 rounded-[2rem] w-full max-w-3xl text-center relative">
+            <i data-lucide="sparkles" class="w-12 h-12 text-brand-500 mx-auto mb-6"></i>
+            <h2 class="text-2xl font-medium text-gray-500 dark:text-gray-400 mb-2">Based on your responses, we suggest:</h2>
+            <h3 id="quiz-suggestion" class="text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-purple-600 dark:from-brand-400 dark:to-purple-400 mb-10">...</h3>
+            
+            <div class="max-w-lg mx-auto border-t border-gray-200 dark:border-white/10 pt-10">
+                <label class="block text-gray-600 dark:text-gray-300 mb-4 font-medium">Type your chosen profession below to confirm:</label>
+                <input type="text" id="final-profession-input" placeholder="Enter profession..." class="w-full bg-gray-100 dark:bg-dark-900/50 border border-gray-300 dark:border-gray-700/50 rounded-2xl px-6 py-5 dark:text-white text-gray-900 placeholder-gray-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-center text-xl shadow-inner mb-6">
+                <button onclick="saveFinalProfession()" class="w-full btn-premium text-white font-medium py-4 px-8 rounded-2xl flex items-center justify-center gap-2 text-lg interactive-btn">
+                    Go to Dashboard <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Professional Dashboard -->
+    <main id="view-dashboard" class="view-section flex-col w-full max-w-[1400px] mt-24 mb-10">
+        <header class="mb-8 glass p-8 rounded-3xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-brand-600/10 to-transparent pointer-events-none"></div>
+            <div>
+                <p class="text-brand-600 dark:text-brand-400 font-semibold text-sm tracking-widest uppercase mb-1 flex items-center gap-2">
+                    <i data-lucide="star" class="w-4 h-4"></i> North Star
+                </p>
+                <h1 class="text-4xl font-bold tracking-tight dark:text-white text-gray-900"><span id="dash-prof">Profession</span></h1>
+                <p class="text-gray-500 dark:text-gray-400 mt-2">Crafting your future, one day at a time, <span id="dash-name" class="dark:text-gray-200 text-gray-800 font-medium"></span>.</p>
+            </div>
+            <button onclick="location.reload()" class="interactive-btn text-gray-500 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 bg-gray-100 dark:bg-dark-800/50 hover:bg-gray-200 dark:hover:bg-dark-700/50 px-4 py-2 rounded-xl transition-all text-sm border border-gray-200 dark:border-white/5">
+                <i data-lucide="power" class="w-4 h-4"></i> Reset
+            </button>
+        </header>
+
+        <!-- Dashboard Tabs -->
+        <div class="flex gap-4 sm:gap-8 mb-8 border-b border-gray-300 dark:border-white/10 w-full overflow-x-auto pb-2">
+            <button id="btn-todo" onclick="switchTab('todo')" class="dash-tab-btn pb-4 border-b-4 px-2 sm:px-4 font-bold text-xl sm:text-2xl transition-all border-brand-500 text-brand-600 dark:text-brand-400 whitespace-nowrap">To-Do List</button>
+            <button id="btn-habit" onclick="switchTab('habit')" class="dash-tab-btn pb-4 border-b-4 px-2 sm:px-4 font-bold text-xl sm:text-2xl transition-all border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-300 whitespace-nowrap">Habits Tracker</button>
+            <button id="btn-goal" onclick="switchTab('goal')" class="dash-tab-btn pb-4 border-b-4 px-2 sm:px-4 font-bold text-xl sm:text-2xl transition-all border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-300 whitespace-nowrap">Goal Setter</button>
+        </div>
+
+        <div class="w-full glass rounded-3xl p-6 sm:p-10 min-h-[600px] flex flex-col relative overflow-hidden">
+            
+            <!-- Tab: To-Do -->
+            <div id="tab-todo" class="dash-tab-content flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-bold flex items-center gap-3 dark:text-white text-gray-900"><i data-lucide="list-todo" class="text-brand-500 w-8 h-8"></i> To-Do List</h3>
+                    <span id="todo-count" class="bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-sm px-3 py-1.5 rounded-lg font-bold border border-brand-200 dark:border-brand-500/20">0</span>
+                </div>
+                <div class="flex gap-3 mb-8 bg-gray-50 dark:bg-dark-900/50 p-2 rounded-2xl border border-gray-200 dark:border-white/5">
+                    <input type="text" id="todo-input" placeholder="Add a new task..." class="flex-1 bg-transparent px-4 py-3 text-lg focus:outline-none dark:text-white text-gray-900">
+                    <select id="todo-priority" class="bg-white dark:bg-dark-800 text-sm font-medium dark:text-gray-300 text-gray-700 rounded-xl px-4 border border-gray-200 dark:border-gray-700 focus:ring-0 outline-none cursor-pointer">
+                        <option value="Low">Low Priority</option>
+                        <option value="High">High Priority</option>
+                    </select>
+                    <button onclick="addTodo()" class="bg-brand-600 hover:bg-brand-500 px-6 py-3 rounded-xl text-white font-medium interactive-btn transition-colors text-lg">Add</button>
+                </div>
+                <div id="todo-list" class="flex-1 space-y-4 overflow-y-auto pr-2"></div>
+            </div>
+
+            <!-- Tab: Habit -->
+            <div id="tab-habit" class="dash-tab-content flex-1 flex flex-col hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-bold flex items-center gap-3 dark:text-white text-gray-900"><i data-lucide="activity" class="text-emerald-500 w-8 h-8"></i> Habits Tracker</h3>
+                </div>
+                <div class="flex gap-3 mb-8 bg-gray-50 dark:bg-dark-900/50 p-2 rounded-2xl border border-gray-200 dark:border-white/5">
+                    <input type="text" id="habit-input" placeholder="Build a new habit..." class="flex-1 bg-transparent px-4 py-3 text-lg focus:outline-none dark:text-white text-gray-900">
+                    <button onclick="addHabit()" class="bg-emerald-600 hover:bg-emerald-500 px-6 py-3 rounded-xl text-white font-medium interactive-btn transition-colors text-lg">Add</button>
+                </div>
+                <div id="habit-list" class="flex-1 space-y-6 overflow-y-auto pr-2"></div>
+            </div>
+
+            <!-- Tab: Goal -->
+            <div id="tab-goal" class="dash-tab-content flex-1 flex flex-col hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-bold flex items-center gap-3 dark:text-white text-gray-900"><i data-lucide="target" class="text-purple-500 w-8 h-8"></i> Goal Setter</h3>
+                </div>
+                <div class="flex flex-col gap-4 mb-8 bg-gray-50 dark:bg-dark-900/50 p-4 rounded-2xl border border-gray-200 dark:border-white/5">
+                    <input type="text" id="goal-input" placeholder="Define a major milestone..." class="bg-transparent px-2 py-2 text-xl focus:outline-none dark:text-white text-gray-900 w-full border-b border-gray-300 dark:border-gray-700 pb-3">
+                    <div class="flex justify-between items-center pt-2 px-2">
+                        <div class="flex gap-6 text-base font-medium">
+                            <label class="flex items-center gap-2 cursor-pointer text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"><input type="radio" name="g-type" value="Short" checked class="accent-purple-500 w-4 h-4"> Short-term</label>
+                            <label class="flex items-center gap-2 cursor-pointer text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"><input type="radio" name="g-type" value="Long" class="accent-purple-500 w-4 h-4"> Long-term</label>
+                        </div>
+                        <button onclick="addGoal()" class="bg-purple-600 hover:bg-purple-500 px-6 py-2 rounded-xl text-white font-medium interactive-btn transition-colors text-lg">Set Goal</button>
+                    </div>
+                </div>
+                <div id="goal-list" class="flex-1 space-y-6 overflow-y-auto pr-2"></div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.state = {
+            name: '', grade: '', gradeLabel: '', profession: '',
+            todos: [], habits: [], goals: [],
+            quizIdx: 0, quizScore: { Tech: 0, Creative: 0, Business: 0, Science: 0, Social: 0 }
+        };
+
+        const grades = [
+            { id: '8th', label: '8th Grade', icon: 'book' }, { id: '9th', label: '9th Grade', icon: 'book-open' },
+            { id: '10th', label: '10th Grade', icon: 'compass' }, { id: '11th', label: '11th Grade', icon: 'library' },
+            { id: '12th', label: '12th Grade', icon: 'award' }, { id: 'college', label: 'College', icon: 'building' },
+            { id: 'graduate', label: 'Graduate', icon: 'briefcase' }
+        ];
+
+        const quizData = [
+            { q: "A team project is failing due to miscommunication. You:", opts: [{t: "Create a tracking system", c:"Tech"}, {t: "Redesign the presentation", c:"Creative"}, {t: "Reassign roles & lead", c:"Business"}, {t: "Analyze root cause data", c:"Science"}, {t: "Mediate conflicts personally", c:"Social"}] },
+            { q: "You receive a large budget to improve your school. You build:", opts: [{t: "A new computer lab", c:"Tech"}, {t: "An art/design studio", c:"Creative"}, {t: "A student startup fund", c:"Business"}, {t: "A state-of-the-art laboratory", c:"Science"}, {t: "A wellness counseling center", c:"Social"}] },
+            { q: "During a crisis, your first instinct is to:", opts: [{t: "Look for a structural fix", c:"Tech"}, {t: "Find a creative workaround", c:"Creative"}, {t: "Take charge and delegate", c:"Business"}, {t: "Gather facts before acting", c:"Science"}, {t: "Ensure everyone feels safe", c:"Social"}] },
+            { q: "You have a free weekend. You prefer to:", opts: [{t: "Code a small app/game", c:"Tech"}, {t: "Paint, write, or edit video", c:"Creative"}, {t: "Plan a side hustle", c:"Business"}, {t: "Read non-fiction/experiments", c:"Science"}, {t: "Volunteer or mentor", c:"Social"}] },
+            { q: "What defines a successful product for you?", opts: [{t: "It has flawless logic/code", c:"Tech"}, {t: "It looks beautiful", c:"Creative"}, {t: "It generates high revenue", c:"Business"}, {t: "It's based on solid research", c:"Science"}, {t: "It genuinely helps people", c:"Social"}] },
+            { q: "When learning something new, you:", opts: [{t: "Break down the mechanics", c:"Tech"}, {t: "Look for visual examples", c:"Creative"}, {t: "Ask 'how can I monetize this?'", c:"Business"}, {t: "Read the theoretical background", c:"Science"}, {t: "Discuss it in a group setting", c:"Social"}] },
+            { q: "Your ideal workspace is:", opts: [{t: "Multiple monitors, quiet", c:"Tech"}, {t: "A vibrant, flexible studio", c:"Creative"}, {t: "A dynamic executive office", c:"Business"}, {t: "A clean, structured lab", c:"Science"}, {t: "A community-focused clinic", c:"Social"}] },
+            { q: "If you wrote a book, it would be about:", opts: [{t: "Future technology trends", c:"Tech"}, {t: "A fantasy fiction novel", c:"Creative"}, {t: "Strategies for success", c:"Business"}, {t: "Discoveries in nature", c:"Science"}, {t: "Human psychology", c:"Social"}] },
+            { q: "Dealing with an angry peer, you:", opts: [{t: "Fix the systematic error", c:"Tech"}, {t: "Draft a thoughtful, visual apology", c:"Creative"}, {t: "Negotiate a swift compromise", c:"Business"}, {t: "Analyze why they are upset objectively", c:"Science"}, {t: "Listen empathetically to their feelings", c:"Social"}] },
+            { q: "What part of a movie interests you most?", opts: [{t: "The CGI and special effects", c:"Tech"}, {t: "The cinematography and score", c:"Creative"}, {t: "The marketing and box office", c:"Business"}, {t: "The factual accuracy", c:"Science"}, {t: "The character development", c:"Social"}] },
+            { q: "If you were a superhero, your power would be:", opts: [{t: "Technopathy (control machines)", c:"Tech"}, {t: "Reality manipulation/Illusion", c:"Creative"}, {t: "Mind control/Persuasion", c:"Business"}, {t: "Super intelligence", c:"Science"}, {t: "Healing others", c:"Social"}] },
+            { q: "Which elective course sounds best?", opts: [{t: "Advanced Robotics", c:"Tech"}, {t: "Digital Media Arts", c:"Creative"}, {t: "Microeconomics", c:"Business"}, {t: "Organic Chemistry", c:"Science"}, {t: "Sociology & Ethics", c:"Social"}] },
+            { q: "Your friends describe you as:", opts: [{t: "Logical and precise", c:"Tech"}, {t: "Imaginative and unique", c:"Creative"}, {t: "Ambitious and organized", c:"Business"}, {t: "Curious and observant", c:"Science"}, {t: "Caring and supportive", c:"Social"}] },
+            { q: "When solving a puzzle, you:", opts: [{t: "Build an algorithm/pattern", c:"Tech"}, {t: "Look at the big picture on the box", c:"Creative"}, {t: "Sort pieces efficiently by color", c:"Business"}, {t: "Test hypotheses systematically", c:"Science"}, {t: "Ask friends to help you", c:"Social"}] },
+            { q: "What legacy do you want to leave?", opts: [{t: "Invented a revolutionary device", c:"Tech"}, {t: "Created timeless masterpieces", c:"Creative"}, {t: "Built a global enterprise", c:"Business"}, {t: "Cured a disease", c:"Science"}, {t: "Changed many lives for the better", c:"Social"}] }
+        ];
+
+        let db, auth, currentUser;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'careerpath-default';
+
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            if(Object.keys(firebaseConfig).length > 0) {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                initAuth();
+                onAuthStateChanged(auth, async (user) => {
+                    currentUser = user;
+                    if(user) loadProfile();
+                });
+            }
+        } catch(e) {}
+
+        async function saveProfile() {
+            if(!currentUser || !db) return;
+            const remember = document.getElementById('remember-me').checked;
+            if(remember) {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile'), {
+                    name: window.state.name
+                }, {merge: true});
+            }
+        }
+
+        async function loadProfile() {
+            if(!currentUser || !db) return;
+            try {
+                const docSnap = await getDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile'));
+                if(docSnap.exists() && docSnap.data().name) {
+                    window.state.name = docSnap.data().name;
+                    document.getElementById('user-name-input').value = window.state.name;
+                    document.getElementById('remember-me').checked = true;
+                }
+            } catch(e) {}
+        }
+
+        window.toggleTheme = function() {
+            document.documentElement.classList.toggle('dark');
+        };
+
+        window.init = function() {
+            lucide.createIcons();
+            const grid = document.getElementById('grade-grid');
+            grid.innerHTML = grades.map(g => `
+                <div onclick="selectGrade('${g.id}', '${g.label}')" class="glass glass-glow cursor-pointer p-6 sm:p-8 rounded-[2rem] flex flex-col items-center justify-center gap-4 text-center group">
+                    <div class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-dark-800/80 flex items-center justify-center border border-gray-200 dark:border-white/5 group-hover:bg-brand-100 dark:group-hover:bg-brand-500/20 group-hover:border-brand-300 dark:group-hover:border-brand-500/40 transition-all duration-300">
+                        <i data-lucide="${g.icon}" class="w-8 h-8 text-gray-500 dark:text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"></i>
+                    </div>
+                    <span class="font-bold text-lg text-gray-700 dark:text-gray-200 group-hover:text-brand-600 dark:group-hover:text-white tracking-wide">${g.label}</span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+
+            ['user-name-input', 'profession-input', 'final-profession-input', 'todo-input', 'habit-input', 'goal-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.addEventListener('keypress', e => {
+                    if(e.key === 'Enter') {
+                        if(id==='user-name-input') saveName();
+                        if(id==='profession-input') saveProfession();
+                        if(id==='final-profession-input') saveFinalProfession();
+                        if(id==='todo-input') addTodo();
+                        if(id==='habit-input') addHabit();
+                        if(id==='goal-input') addGoal();
+                    }
+                });
+            });
+        };
+
+        window.navigate = function(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                if (el.id !== viewId) {
+                    el.classList.remove('active');
+                    el.style.display = 'none';
+                }
+            });
+            const next = document.getElementById(viewId);
+            next.style.display = 'flex';
+            void next.offsetWidth;
+            next.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.saveName = function() {
+            const val = document.getElementById('user-name-input').value.trim();
+            if(!val) return;
+            window.state.name = val;
+            document.getElementById('display-name').innerText = window.state.name;
+            document.getElementById('user-badge').classList.remove('hidden');
+            saveProfile();
+            navigate('view-grade');
+        };
+
+        window.selectGrade = function(id, label) {
+            window.state.grade = id;
+            window.state.gradeLabel = label;
+            document.getElementById('grade-context-text').innerText = `${window.state.name}, exploring as a ${label}`;
+            navigate('view-profession');
+        };
+
+        window.saveProfession = function() {
+            const val = document.getElementById('profession-input').value.trim();
+            if(!val) return;
+            window.state.profession = val;
+            launchDashboard();
+        };
+
+        window.initQuiz = function() {
+            window.state.quizIdx = 0; 
+            window.state.quizScore = { Tech:0, Creative:0, Business:0, Science:0, Social:0 };
+            renderQuiz();
+        };
+
+        window.renderQuiz = function() {
+            if(window.state.quizIdx >= quizData.length) return finalizeQuiz();
+            const q = quizData[window.state.quizIdx];
+            document.getElementById('quiz-progress').innerText = `Q ${window.state.quizIdx + 1} / ${quizData.length}`;
+            document.getElementById('quiz-bar').style.width = `${((window.state.quizIdx + 1) / quizData.length) * 100}%`;
+            document.getElementById('quiz-q').innerText = q.q;
+            
+            document.getElementById('quiz-opts').innerHTML = q.opts.map(o => `
+                <button onclick="ansQuiz('${o.c}')" class="w-full text-left p-6 rounded-2xl bg-white dark:bg-dark-800/60 border border-gray-200 dark:border-white/5 hover:border-brand-400 dark:hover:border-brand-500/50 hover:shadow-md transition-all text-xl font-medium text-gray-700 dark:text-gray-200 interactive-btn flex justify-between items-center group">
+                    ${o.t} <i data-lucide="chevron-right" class="w-6 h-6 text-gray-400 group-hover:text-brand-500"></i>
+                </button>
+            `).join('');
+            lucide.createIcons();
+        };
+
+        window.ansQuiz = function(cat) {
+            window.state.quizScore[cat]++;
+            window.state.quizIdx++;
+            renderQuiz();
+        };
+
+        window.finalizeQuiz = function() {
+            let max = 0; let top = 'Tech';
+            for(let c in window.state.quizScore) if(window.state.quizScore[c] > max) { max = window.state.quizScore[c]; top = c; }
+            const paths = { 
+                Tech: "Technology & Engineering", 
+                Creative: "Design & Arts", 
+                Business: "Business & Management",
+                Science: "Science & Research",
+                Social: "Social Sciences & Education" 
+            };
+            document.getElementById('quiz-suggestion').innerText = paths[top];
+            navigate('view-quiz-result');
+        };
+
+        window.saveFinalProfession = function() {
+            const val = document.getElementById('final-profession-input').value.trim();
+            if(!val) return;
+            window.state.profession = val;
+            launchDashboard();
+        };
+
+        window.launchDashboard = function() {
+            document.getElementById('dash-prof').innerText = window.state.profession;
+            document.getElementById('dash-name').innerText = window.state.name;
+            renderDash();
+            navigate('view-dashboard');
+        };
+
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.dash-tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.dash-tab-btn').forEach(el => {
+                el.classList.remove('border-brand-500', 'text-brand-600', 'dark:text-brand-400');
+                el.classList.add('border-transparent', 'text-gray-500');
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).classList.remove('border-transparent', 'text-gray-500');
+            document.getElementById(`btn-${tabId}`).classList.add('border-brand-500', 'text-brand-600', 'dark:text-brand-400');
+        };
+
+        window.renderDash = function() {
+            document.getElementById('todo-list').innerHTML = window.state.todos.map(t => `
+                <div class="group flex items-center gap-4 p-4 rounded-2xl bg-white dark:bg-transparent hover:bg-gray-50 dark:hover:bg-white/5 border border-gray-100 dark:border-transparent hover:border-gray-200 dark:hover:border-white/5 transition-all shadow-sm dark:shadow-none">
+                    <label class="relative flex items-center cursor-pointer">
+                        <input type="checkbox" class="peer sr-only task-checkbox" ${t.done?'checked':''} onchange="toggleTodo(${t.id})">
+                        <div class="w-6 h-6 rounded-md border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center transition-all bg-white dark:bg-dark-900 group-hover:border-brand-500">
+                            <svg class="w-4 h-4 text-white check-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                    </label>
+                    <span class="flex-1 text-lg font-medium ${t.done?'text-gray-400 dark:text-gray-600 line-through':'text-gray-800 dark:text-gray-200'} transition-all">${t.text}</span>
+                    <span class="text-xs uppercase tracking-wider font-bold px-3 py-1 rounded-lg ${t.priority==='High'?'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400':'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'}">${t.priority}</span>
+                    <button onclick="del('todos', ${t.id})" class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-2 transition-all"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                </div>
+            `).join('');
+            document.getElementById('todo-count').innerText = window.state.todos.filter(t=>!t.done).length;
+
+            const daysLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+            document.getElementById('habit-list').innerHTML = window.state.habits.map(h => {
+                const circles = h.streak.map((s, i) => `
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="text-xs font-bold text-gray-400 dark:text-gray-500">${daysLabels[i]}</span>
+                        <button onclick="toggleHabitDay(${h.id}, ${i})" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-2 ${s ? 'bg-emerald-500 border-emerald-500 shadow-md shadow-emerald-500/30' : 'bg-gray-50 dark:bg-dark-900 border-gray-200 dark:border-gray-700 hover:border-emerald-400 dark:hover:border-emerald-600'} transition-all flex items-center justify-center interactive-btn">
+                            ${s ? '<svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                        </button>
+                    </div>
+                `).join('');
+                const pct = Math.round((h.streak.filter(Boolean).length / 7) * 100);
+                return `
+                    <div class="p-6 rounded-2xl bg-white dark:bg-dark-800/40 border border-gray-100 dark:border-white/5 hover:border-emerald-300 dark:hover:border-emerald-500/30 transition-all group relative shadow-sm dark:shadow-none">
+                        <button onclick="del('habits', ${h.id})" class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+                        <div class="flex justify-between items-end mb-6">
+                            <span class="text-xl font-bold text-gray-800 dark:text-gray-200">${h.text}</span>
+                            <span class="text-sm text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-100 dark:bg-emerald-500/10 px-3 py-1 rounded-lg">${pct}% completed</span>
+                        </div>
+                        <div class="flex justify-between w-full max-w-md mx-auto">${circles}</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('goal-list').innerHTML = window.state.goals.map(g => `
+                <div class="p-6 rounded-2xl bg-white dark:bg-dark-800/40 border border-gray-100 dark:border-white/5 hover:border-purple-300 dark:hover:border-purple-500/30 transition-all group relative shadow-sm dark:shadow-none">
+                    <button onclick="del('goals', ${g.id})" class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${g.type==='Short'?'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400':'bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400'}">${g.type}</span>
+                        <span class="text-xl font-bold text-gray-800 dark:text-gray-200 flex-1 truncate pr-8">${g.text}</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1 h-3 bg-gray-200 dark:bg-dark-900 rounded-full overflow-hidden">
+                            <div class="h-full ${g.type==='Short'?'bg-blue-500':'bg-purple-500'} rounded-full transition-all duration-500" style="width: ${g.progress}%"></div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="updGoal(${g.id}, -10)" class="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-dark-700 hover:bg-gray-200 dark:hover:bg-dark-600 text-gray-600 dark:text-gray-400 text-lg font-bold interactive-btn">-</button>
+                            <span class="text-base font-bold w-12 text-center text-gray-700 dark:text-gray-300">${g.progress}%</span>
+                            <button onclick="updGoal(${g.id}, 10)" class="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-dark-700 hover:bg-gray-200 dark:hover:bg-dark-600 text-gray-600 dark:text-gray-400 text-lg font-bold interactive-btn">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        };
+
+        window.addTodo = function() {
+            const v = document.getElementById('todo-input').value.trim();
+            const p = document.getElementById('todo-priority').value;
+            if(!v) return;
+            window.state.todos.push({id: Date.now(), text: v, priority: p, done: false});
+            document.getElementById('todo-input').value = '';
+            renderDash();
+        };
+        window.toggleTodo = function(id) {
+            const t = window.state.todos.find(x => x.id === id);
+            if(t) { t.done = !t.done; renderDash(); }
+        };
+
+        window.addHabit = function() {
+            const v = document.getElementById('habit-input').value.trim();
+            if(!v) return;
+            window.state.habits.push({id: Date.now(), text: v, streak: [false,false,false,false,false,false,false]});
+            document.getElementById('habit-input').value = '';
+            renderDash();
+        };
+        window.toggleHabitDay = function(hId, dIdx) {
+            const h = window.state.habits.find(x => x.id === hId);
+            if(h) { h.streak[dIdx] = !h.streak[dIdx]; renderDash(); }
+        };
+
+        window.addGoal = function() {
+            const v = document.getElementById('goal-input').value.trim();
+            const t = document.querySelector('input[name="g-type"]:checked').value;
+            if(!v) return;
+            window.state.goals.push({id: Date.now(), text: v, type: t, progress: 0});
+            document.getElementById('goal-input').value = '';
+            renderDash();
+        };
+        window.updGoal = function(id, amt) {
+            const g = window.state.goals.find(x => x.id === id);
+            if(g) {
+                g.progress = Math.max(0, Math.min(100, g.progress + amt));
+                renderDash();
+            }
+        };
+
+        window.del = function(type, id) {
+            window.state[type] = window.state[type].filter(x => x.id !== id);
+            renderDash();
+        };
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
